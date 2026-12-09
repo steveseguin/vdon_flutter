@@ -1,0 +1,89 @@
+"""Windows companion for VDO.Ninja USB webcam."""
+import ctypes
+from pathlib import Path
+from queue import Empty, SimpleQueue
+import sys
+import threading
+import tkinter as tk
+from tkinter import ttk
+import webbrowser
+
+from receiver import receive
+
+
+def main():
+    # Only one process should own the two phone ports and virtual camera.
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateMutexW.restype = ctypes.c_void_p
+    lock = kernel.CreateMutexW(None, False, "Local\\VDONinjaWebcamCompanion")
+    if ctypes.get_last_error() == 183:
+        window = ctypes.windll.user32.FindWindowW(None, "VDO.Ninja Webcam")
+        if window:
+            ctypes.windll.user32.ShowWindow(window, 9)
+            ctypes.windll.user32.SetForegroundWindow(window)
+        return
+    try:
+        ctypes.windll.shcore.SetProcessDpiAwareness(1)
+    except (AttributeError, OSError):
+        pass
+    root = tk.Tk()
+    root.title("VDO.Ninja Webcam")
+    root.resizable(True, False)
+    root.minsize(420, 160)
+    base = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
+    layout = ttk.Frame(root, padding=22)
+    layout.pack(fill="both", expand=True)
+    status = tk.StringVar(value="Looking for your phone")
+    detail = tk.StringVar(value="Connect your Android phone with a USB data cable.")
+    ttk.Label(layout, textvariable=status, font=("Segoe UI", 16, "bold")).pack(anchor="w")
+    ttk.Label(layout, textvariable=detail, font=("Segoe UI", 10), wraplength=400).pack(anchor="w", pady=(6, 14))
+    guide = ttk.Frame(layout)
+    def toggle_help():
+        if guide.winfo_manager():
+            guide.pack_forget()
+            help_button.configure(text="USB setup")
+        else:
+            guide.pack(fill="x", pady=(12, 0))
+            help_button.configure(text="Hide setup")
+    help_button = ttk.Button(layout, text="USB setup", command=toggle_help)
+    help_button.pack(anchor="w")
+    ttk.Separator(guide).pack(fill="x", pady=(0, 8))
+    ttk.Label(guide, text="1. In VDO.Ninja on the phone, tap USE PHONE AS USB WEBCAM.\n"
+              "2. Open Windows setup on the phone to enable USB debugging.\n"
+              "3. Unlock the phone and allow this computer.\n"
+              "4. Choose VDO.Ninja Camera in your video app.",
+              wraplength=415, justify="left").pack(anchor="w")
+    ttk.Button(guide, text="Phone maker's Windows USB drivers",
+               command=lambda: webbrowser.open("https://developer.android.com/studio/run/oem-usb")).pack(anchor="w", pady=(8, 0))
+    events = SimpleQueue()
+    stop = threading.Event()
+    worker = threading.Thread(target=receive, args=(str(base/"adb.exe"), base/"ffmpeg.exe",
+                              base/"vdo-ninja-frames.exe", stop, lambda *args: events.put(args)),
+                              daemon=False)
+    worker.start()
+    def update():
+        if stop.is_set():
+            if worker.is_alive():
+                root.after(100, update)
+            else:
+                root.destroy()
+            return
+        try:
+            while True:
+                state, title, instruction = events.get_nowait()
+                status.set(title)
+                detail.set(instruction)
+        except Empty:
+            pass
+        root.after(150, update)
+    def close():
+        stop.set()
+        root.withdraw()
+    root.protocol("WM_DELETE_WINDOW", close)
+    root.after(50, update)
+    root.mainloop()
+    kernel.CloseHandle(ctypes.c_void_p(lock))
+
+
+if __name__ == "__main__":
+    main()

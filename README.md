@@ -3,6 +3,7 @@
 VDO.Ninja's companion Flutter app for publishing camera, microphone, or screen feeds from Android and iOS devices to VDO.Ninja collections or custom self-hosted domains. Mobile is the only supported target; other Flutter platforms may compile but are not tested or maintained.
 
 ## Features
+- Use your Android phone as a webcam over a USB cable with the Windows x64 companion. [Setup guide](usb_webcam/windows/README.md) · [Windows downloads](https://github.com/steveseguin/vdon_flutter/releases/tag/usb-webcam-v0.1.0-beta.1)
 - Share camera and microphone feeds to VDO.Ninja on Android and iOS.
 - Screen-share on Android with optional mic capture.
 - Background operation for long-running captures (subject to each device's battery optimisations).

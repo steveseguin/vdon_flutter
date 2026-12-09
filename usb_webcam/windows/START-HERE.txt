@@ -1,0 +1,21 @@
+VDO.Ninja Webcam for Windows (x64)
+
+1. Run the setup EXE and open VDO.Ninja Webcam on your PC.
+2. On Android, open a VDO.Ninja build with USE PHONE AS USB WEBCAM.
+   Tap that button, then Windows setup. Follow the steps to enable
+   USB debugging. Connect a USB data cable and approve your computer.
+3. When the PC says Camera connected, select VDO.Ninja Camera in your
+   video app. In OBS, add a Video Capture Device. Select your usual microphone.
+
+The ZIP contains the same installer as the EXE download. Extract the ZIP
+before running setup. It registers the camera for your Windows account.
+To remove it, close video apps and uninstall VDO.Ninja Webcam in Settings.
+
+If the PC keeps looking for your phone, unlock it, make sure the cable
+supports data and check the phone for the USB debugging prompt. The USB
+setup button on the PC links to phone makers' USB drivers. If the video app
+was already open, restart it to refresh its camera list. This version
+supports 64-bit DirectShow apps, including OBS and Chrome.
+
+Downloads, source and checksums:
+https://github.com/steveseguin/vdon_flutter/releases/tag/usb-webcam-v0.1.0-beta.1
