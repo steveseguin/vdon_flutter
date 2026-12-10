@@ -1,6 +1,6 @@
 # Use your Android phone as a Windows webcam
 
-**[Download for Windows x64 (.exe)](https://github.com/steveseguin/vdon_flutter/releases/download/usb-webcam-v0.1.0-beta.4/VDO.Ninja-Webcam-Windows-x64-Setup.exe)** · [Download as ZIP](https://github.com/steveseguin/vdon_flutter/releases/download/usb-webcam-v0.1.0-beta.4/VDO.Ninja-Webcam-Windows-x64.zip) · [Release notes, source and SHA-256 checksums](https://github.com/steveseguin/vdon_flutter/releases/tag/usb-webcam-v0.1.0-beta.4)
+**[Download for Windows x64 (.exe)](https://github.com/steveseguin/vdon_flutter/releases/download/usb-webcam-v0.1.0-beta.5/VDO.Ninja-Webcam-Windows-x64-Setup.exe)** | [Download as ZIP](https://github.com/steveseguin/vdon_flutter/releases/download/usb-webcam-v0.1.0-beta.5/VDO.Ninja-Webcam-Windows-x64.zip) | [Release notes, source and SHA-256 checksums](https://github.com/steveseguin/vdon_flutter/releases/tag/usb-webcam-v0.1.0-beta.5)
 
 1. On the PC, run the installer and open **VDO.Ninja Webcam**. If you downloaded the ZIP, extract it and run the installer inside.
 2. On Android, choose the camera you want. On **Ready to stream**, tap **Send camera to PC over USB**, then **Windows setup**.
@@ -15,9 +15,9 @@ After setup, connect the cable, open the companion and choose your camera and US
 
 For a long stream, tap the eye icon to hide the phone preview and keep the controls available. Tap **Show phone preview** to see the picture again. **Dark screen** dims the display and hides the controls until you tap the screen or use Android Back. Both options keep sending video. Locking the phone pauses the camera. Press **Stop** to release it.
 
-**Balanced** uses 1080p at 30 fps and targets 16 Mbps when the phone and companion support it. In **Webcam settings**, choose **High detail** for less compression or **Lower bandwidth** for a busy hub. The phone reconnects automatically when the USB connection returns.
+**Auto** starts with 4K at 60 fps when the lens, encoder and USB connection allow it. For live video it prefers 1080p60 over 4K30. With the **Balanced** preset, the app targets 80 Mbps at 4K60 and 25 Mbps at 1080p60. If the computer consistently receives too few frames, Auto tries another supported format. **High detail** and **Lower bandwidth** adjust compression.
 
-Tap the resolution shown on the live preview or open **Webcam settings > Advanced video**. Choose **Lower PC load** for 720p at 30 fps, **Try maximum** for the highest supported mode, or pick a resolution and frame rate. Tap **Apply and restart video** to confirm the change. The live picture pauses briefly. Select **Auto** to restore automatic resolution. The app checks the current lens and available H.264 encoders for modes up to 4K at 60 fps. Turn the phone sideways to fill a widescreen frame. Choose the same resolution in your video app. In OBS, open the Video Capture Device properties and choose **Custom** if you need a specific mode.
+Tap the resolution on the live preview or open **Webcam settings > Advanced video** to choose a fixed resolution and frame rate. **Try maximum** selects the largest mode and highest available bitrate for the selected encoder. Tap **Apply and restart video** to confirm. The picture pauses briefly. A fixed format stays selected under load. Choose **Auto** to resume automatic selection. Turn the phone sideways to fill a widescreen frame. Choose the same resolution in your video app. In OBS, open the Video Capture Device properties and choose **Custom** if you need a specific mode.
 
 **Test USB connection** briefly pauses video and measures how fast the phone can send data through the current cable and hub. Advanced video also shows the link speed reported by Windows and the frame rate Windows received. You can choose higher quality on USB 2.0 if the measured transfer rate allows it. If video stutters, compare the camera and Windows frame rates, try a lower frame rate or bitrate, or connect directly to the PC.
 

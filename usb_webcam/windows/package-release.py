@@ -46,7 +46,7 @@ def main():
             "README.md", "RELEASING.md", "START-HERE.txt", "CMakeLists.txt", "camera.def",
             "frames.cpp", "preview.cpp", "placeholder.cpp", "usb-link.cpp", "virtualcam-guid.h",
             "companion.py", "receiver.py", "register-camera.ps1", "setup.iss",
-            "build-installer.ps1", "build-ffmpeg.sh", "package-release.py",
+            "build-installer.ps1", "build-ffmpeg.sh", "ffmpeg-camera.c", "package-release.py",
         ):
             archive.write(windows / name, f"usb_webcam/windows/{name}")
         dshow = args.obs / "deps/libdshowcapture/src"

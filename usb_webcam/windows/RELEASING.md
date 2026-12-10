@@ -4,13 +4,13 @@ Run the PowerShell examples from the root of the public [mobile repository](http
 
 ## Prepare the release
 
-Use the public commit that contains the Windows changes you intend to ship. Set `AppVersion` in [setup.iss](setup.iss) for a version change. Keep the existing `AppId` so Windows recognizes upgrades. Give each beta its own tag, such as `usb-webcam-v0.1.0-beta.3`. Update the tagged download links in the [setup guide](README.md) for that release. The phone and mobile help pages use the stable setup-guide URL.
+Use the public commit that contains the Windows changes you intend to ship. Set `AppVersion` in [setup.iss](setup.iss) for a version change. Keep the existing `AppId` so Windows recognizes upgrades. Give each beta its own tag, such as `usb-webcam-v0.1.0-beta.5`. Update the tagged download links in the [setup guide](README.md) for that release. The phone and mobile help pages use the stable setup-guide URL.
 
 Install Visual Studio 2022 C++ Build Tools with the Windows SDK, CMake 3.28 or newer, 64-bit Python 3.13 with Tcl/Tk 8.6, PyInstaller 6.16, Inno Setup 6, Git and the GitHub CLI. The following example keeps build products outside Git. Adjust the input paths to your installation.
 
 ```powershell
 $repo = 'steveseguin/vdon_flutter'
-$version = Read-Host 'Release version, for example 0.1.0-beta.3'
+$version = Read-Host 'Release version, for example 0.1.0-beta.5'
 $tag = "usb-webcam-v$version"
 $work = Join-Path $env:LOCALAPPDATA "vdon-webcam-build\$tag"
 $build = Join-Path $work 'build'
@@ -31,7 +31,7 @@ $python = Join-Path $work 'venv\Scripts\python.exe'
 | --- | --- |
 | OBS | Use a Git checkout of the [OBS fork at df43ae2](https://github.com/steveseguin/obs-studio/tree/df43ae24daf2a301335f2570bddab202b6b8db0c), or the revision validated for your release. Run `git -C $obs submodule update --init --recursive -- deps/libdshowcapture/src`. The source packager reads Git's file lists for OBS, libdshowcapture and its capture-device-support submodule. |
 | Android Platform Tools | The Windows package supplies ADB, its DLLs and `NOTICE.txt`. Beta 2 used 36.0.2. |
-| FFmpeg | Supply `ffmpeg.exe`, `LICENSE.txt` and `BUILDINFO.txt` in `$decoder`. Keep the matching source archive at `$ffmpegSource`. Beta 2 used revision `9d4ca21220bfd3f06fc8bfc90ddf0f6d0a484611`. To rebuild it, extract the [release source archive](https://github.com/steveseguin/vdon_flutter/releases/tag/usb-webcam-v0.1.0-beta.2), then run `sh /path/to/usb_webcam/windows/build-ffmpeg.sh` **from the extracted FFmpeg tree** on Linux with a MinGW-w64 cross compiler, NASM and make on PATH. Copy the resulting EXE and `COPYING.LGPLv2.1` (as `LICENSE.txt`) to `$decoder`. Record the revision and toolchain in `BUILDINFO.txt`. |
+| FFmpeg | Supply `ffmpeg.exe`, `LICENSE.txt` and `BUILDINFO.txt` in `$decoder`. Keep the matching source archive at `$ffmpegSource`. Beta 5 uses revision `9d4ca21220bfd3f06fc8bfc90ddf0f6d0a484611`. To rebuild it, extract the [release source archive](https://github.com/steveseguin/vdon_flutter/releases/tag/usb-webcam-v0.1.0-beta.5), then run `sh /path/to/usb_webcam/windows/build-ffmpeg.sh /path/to/obs` **from the extracted FFmpeg tree** on Linux with a MinGW-w64 cross compiler, NASM and make on PATH. The build adds the VDO.Ninja camera output using the matching OBS shared-memory queue. Copy the resulting EXE and the project GPLv3 license (as `LICENSE.txt`) to `$decoder`. Record both source revisions, the toolchain and license in `BUILDINFO.txt`. Check `ffmpeg -hide_banner -muxers` lists `vdon_camera`. |
 
 When rebuilding from the Windows source ZIP, its `obs` folder can be passed to the installer builder. Use the matching Git checkout with initialized submodules when producing a new source ZIP.
 
@@ -65,7 +65,7 @@ $inputs = @{
 $setup = Join-Path $build 'VDO.Ninja Webcam Setup.exe'
 ```
 
-The build signs the companion, camera DLL and frame writer before calculating the runtime directory name. Inno signs setup and uninstall during compilation. Beta 2 used Steve Seguin's self-signed Social Stream Ninja certificate. Windows can show **Unknown publisher** even when the digest and timestamp verify. [Public certificate](https://github.com/steveseguin/ssn_app/blob/main/code-signing-cert.pem)
+The build signs the companion, camera DLL and frame writer before calculating the runtime directory name. Inno signs setup and uninstall during compilation. Beta 5 uses Steve Seguin's self-signed Social Stream Ninja certificate. Windows can show **Unknown publisher** even when the digest and timestamp verify. [Public certificate](https://github.com/steveseguin/ssn_app/blob/main/code-signing-cert.pem)
 
 ## Package and verify
 
