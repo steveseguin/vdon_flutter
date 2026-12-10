@@ -36,17 +36,29 @@ def main():
     layout.pack(fill="both", expand=True)
     status = tk.StringVar(value="Looking for your phone")
     detail = tk.StringVar(value="Connect your Android phone with a USB data cable.")
-    ttk.Label(layout, textvariable=status, font=("Segoe UI", 16, "bold")).pack(anchor="w")
+    heading = ttk.Frame(layout)
+    heading.pack(anchor="w")
+    indicator = tk.Canvas(heading, width=14, height=14, highlightthickness=0,
+                          background=ttk.Style(root).lookup("TFrame", "background"))
+    indicator.pack(side="left", padx=(0, 8))
+    dot = indicator.create_oval(2, 2, 12, 12, fill="#6a7077", outline="")
+    ttk.Label(heading, textvariable=status, font=("Segoe UI", 16, "bold")).pack(side="left")
     ttk.Label(layout, textvariable=detail, font=("Segoe UI", 10), wraplength=400).pack(anchor="w", pady=(6, 14))
     actions = ttk.Frame(layout)
     actions.pack(anchor="w")
     preview = None
     def open_preview():
         nonlocal preview
+        if preview is not None and preview.poll() is None:
+            window = ctypes.windll.user32.FindWindowW("VDONinjaCameraPreview", None)
+            if window:
+                ctypes.windll.user32.ShowWindow(window, 9)
+                ctypes.windll.user32.SetForegroundWindow(window)
+            return
         try:
             preview = subprocess.Popen([str(base / "vdo-ninja-frames.exe"), "--preview"],
                                        creationflags=subprocess.CREATE_NO_WINDOW)
-            preview_button.state(["disabled"])
+            preview_button.configure(text="Show preview")
         except OSError:
             messagebox.showerror("Camera preview", "Run the Windows webcam installer again to restore the preview.", parent=root)
     preview_button = ttk.Button(actions, text="Preview camera", command=open_preview)
@@ -86,14 +98,17 @@ def main():
         if preview is not None and preview.poll() is not None:
             failed = preview.returncode != 0
             preview = None
-            preview_button.state(["!disabled"])
+            preview_button.configure(text="Preview camera")
             if failed:
                 messagebox.showerror("Camera preview", "Windows could not open VDO.Ninja Camera. Run the webcam installer again.", parent=root)
         try:
             while True:
                 state, title, instruction = events.get_nowait()
-                status.set(title)
-                detail.set(instruction)
+                if title != status.get() or instruction != detail.get():
+                    status.set(title)
+                    detail.set(instruction)
+                    color = {"live": "#18734d", "error": "#ac3029", "busy": "#985c09"}.get(state, "#6a7077")
+                    indicator.itemconfigure(dot, fill=color)
         except Empty:
             pass
         root.after(150, update)

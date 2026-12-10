@@ -145,7 +145,7 @@ def decode_video(ffmpeg, frames, port, ready, stopped, report, present, mode, li
                             report("waiting", "Reconnecting", "Keep the phone connected.")
                             break
                         if first_frame.is_set() and not live:
-                            report("live", "Camera connected", f"{width} x {height} at {fps} fps requested. Select VDO.Ninja Camera in your video app.")
+                            report("live", "Camera connected", f"Select VDO.Ninja Camera in your video app.\nOutput target: {height}p at {fps} fps.")
                             live = True
                         if time.monotonic() >= next_check:
                             if not present():
