@@ -44,7 +44,7 @@ def main():
         archive.write(project / "LICENSE", "LICENSE")
         for name in (
             "README.md", "RELEASING.md", "START-HERE.txt", "CMakeLists.txt", "camera.def",
-            "frames.cpp", "placeholder.cpp", "usb-link.cpp", "virtualcam-guid.h",
+            "frames.cpp", "preview.cpp", "placeholder.cpp", "usb-link.cpp", "virtualcam-guid.h",
             "companion.py", "receiver.py", "register-camera.ps1", "setup.iss",
             "build-installer.ps1", "build-ffmpeg.sh", "package-release.py",
         ):

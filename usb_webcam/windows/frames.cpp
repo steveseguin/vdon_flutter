@@ -7,8 +7,10 @@
 #include "shared-memory-queue.h"
 
 int print_usb_speed(const wchar_t *serial);
+int show_camera_preview();
 
 int wmain(int argc, wchar_t **argv) {
+    if (argc == 2 && !wcscmp(argv[1], L"--preview")) return show_camera_preview();
     if (argc == 3 && !wcscmp(argv[1], L"--link")) return print_usb_speed(argv[2]);
     int height = 720, fps = 30;
     if (argc != 1) {

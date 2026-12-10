@@ -2,10 +2,11 @@
 import ctypes
 from pathlib import Path
 from queue import Empty, SimpleQueue
+import subprocess
 import sys
 import threading
 import tkinter as tk
-from tkinter import ttk
+from tkinter import messagebox, ttk
 import webbrowser
 
 from receiver import receive
@@ -37,6 +38,19 @@ def main():
     detail = tk.StringVar(value="Connect your Android phone with a USB data cable.")
     ttk.Label(layout, textvariable=status, font=("Segoe UI", 16, "bold")).pack(anchor="w")
     ttk.Label(layout, textvariable=detail, font=("Segoe UI", 10), wraplength=400).pack(anchor="w", pady=(6, 14))
+    actions = ttk.Frame(layout)
+    actions.pack(anchor="w")
+    preview = None
+    def open_preview():
+        nonlocal preview
+        try:
+            preview = subprocess.Popen([str(base / "vdo-ninja-frames.exe"), "--preview"],
+                                       creationflags=subprocess.CREATE_NO_WINDOW)
+            preview_button.state(["disabled"])
+        except OSError:
+            messagebox.showerror("Camera preview", "Run the Windows webcam installer again to restore the preview.", parent=root)
+    preview_button = ttk.Button(actions, text="Preview camera", command=open_preview)
+    preview_button.pack(side="left", padx=(0, 8))
     guide = ttk.Frame(layout)
     def toggle_help():
         if guide.winfo_manager():
@@ -45,10 +59,10 @@ def main():
         else:
             guide.pack(fill="x", pady=(12, 0))
             help_button.configure(text="Hide setup")
-    help_button = ttk.Button(layout, text="USB setup", command=toggle_help)
-    help_button.pack(anchor="w")
+    help_button = ttk.Button(actions, text="USB setup", command=toggle_help)
+    help_button.pack(side="left")
     ttk.Separator(guide).pack(fill="x", pady=(0, 8))
-    ttk.Label(guide, text="1. In VDO.Ninja on the phone, tap USE PHONE AS USB WEBCAM.\n"
+    ttk.Label(guide, text="1. On the phone, choose a camera, then Send camera to PC over USB.\n"
               "2. Open Windows setup on the phone to enable USB debugging.\n"
               "3. Unlock the phone and allow this computer.\n"
               "4. Choose VDO.Ninja Camera in your video app.",
@@ -62,12 +76,19 @@ def main():
                               daemon=False)
     worker.start()
     def update():
+        nonlocal preview
         if stop.is_set():
             if worker.is_alive():
                 root.after(100, update)
             else:
                 root.destroy()
             return
+        if preview is not None and preview.poll() is not None:
+            failed = preview.returncode != 0
+            preview = None
+            preview_button.state(["!disabled"])
+            if failed:
+                messagebox.showerror("Camera preview", "Windows could not open VDO.Ninja Camera. Run the webcam installer again.", parent=root)
         try:
             while True:
                 state, title, instruction = events.get_nowait()
@@ -77,6 +98,9 @@ def main():
             pass
         root.after(150, update)
     def close():
+        if preview is not None and preview.poll() is None:
+            preview.terminate()
+            preview.wait()
         stop.set()
         root.withdraw()
     root.protocol("WM_DELETE_WINDOW", close)

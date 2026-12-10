@@ -91,7 +91,7 @@ if ((Get-FileHash "$unpacked\$exe").Hash -ne (Get-FileHash $setup).Hash) {
 }
 ```
 
-1. Install the packaged EXE on a test account. Connect an authorized Android phone, tap **Use phone as USB webcam**, and confirm moving video from **VDO.Ninja Camera** in OBS or Chrome. Exercise an upgrade with the previous version installed.
+1. Install the packaged EXE on a test account. Connect an authorized Android phone, choose a camera and tap **Send camera to PC over USB**. Check moving video in **Preview camera** and in OBS or Chrome at the same time. Close and reopen the preview during capture. Exercise an upgrade with the previous version installed.
 2. Verify the signature and timestamp on the EXE, the installed uninstaller, and all three project binaries in the active `runtime-*` directory under `%LOCALAPPDATA%\Programs\VDO.Ninja Webcam`. For a publicly trusted signer use `signtool verify /pa /v` and inspect the timestamp. For the project's self-signed certificate, use `osslsigncode verify -CAfile code-signing-cert.pem -TSA-CAfile /etc/ssl/certs/ca-certificates.crt -in "/path/to/file"` on Linux or WSL with the independently obtained project certificate. Check that both signature and timestamp verification succeed. Uninstall on the test account and confirm that the VDO.Ninja camera disappears from a freshly opened camera picker.
 3. Check the Windows source ZIP contains the build scripts, camera sources, matching OBS files and both nested dependencies. If the build adds a file, include it in [package-release.py](package-release.py). Try building the camera from the extracted sources when those inputs change.
 

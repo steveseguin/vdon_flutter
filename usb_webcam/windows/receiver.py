@@ -135,7 +135,7 @@ def decode_video(ffmpeg, frames, port, ready, stopped, report, present, mode, li
                                   stderr=subprocess.DEVNULL, creationflags=HIDDEN) as decoder:
                 sink.close()
                 try:
-                    report("waiting", "Open USB webcam", "On your phone, open VDO.Ninja and tap USE PHONE AS USB WEBCAM.")
+                    report("waiting", "Waiting for the camera", "On the phone, choose a camera, then Send camera to PC over USB.")
                     next_check = time.monotonic() + 1
                     live = False
                     while not stopped.is_set() and decoder.poll() is None and writer.poll() is None:
@@ -255,7 +255,7 @@ def phone_session(adb, serial, ffmpeg, frames, stopped, report, once, owned):
                 if (once and (live or mode == DEFAULT_MODE)) or detached or stopped.is_set():
                     return live
                 if not live:
-                    report("waiting", "Waiting for the camera", "Open USB webcam on the phone.")
+                    report("waiting", "Waiting for the camera", "On the phone, choose a camera, then Send camera to PC over USB.")
                 stopped.wait(0.6)
         finally:
             if owned:
