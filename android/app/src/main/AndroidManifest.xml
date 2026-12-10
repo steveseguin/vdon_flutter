@@ -3,11 +3,10 @@
     package="com.cloudwebrtc.vdon_flutter">
 
     <uses-permission android:name="android.permission.INTERNET"/>
-	
+
     <uses-feature android:name="android.hardware.camera" />
     <uses-feature android:name="android.hardware.camera.autofocus" />
-	<uses-feature android:name="android.hardware.usb.host" android:required="false" tools:node="replace"/>
-	
+
 	<uses-permission android:name="android.permission.INTERNET"/>
 	<uses-permission android:name="android.permission.CAMERA"/>
 	<uses-permission android:name="android.permission.RECORD_AUDIO"/>
@@ -15,20 +14,8 @@
 	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
 	<uses-permission android:name="android.permission.CHANGE_NETWORK_STATE"/>
 	<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
-	<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
-	<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
-	<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
-	<uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA"/>
-	<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
-	<uses-permission android:name="android.permission.CAPTURE_AUDIO_HOTWORD"/>
-	<uses-permission android:name="android.permission.CAPTURE_AUDIO_OUTPUT"/>
-	<uses-permission android:name="android.permission.CAPTURE_VIDEO_OUTPUT"/>
-	<uses-permission android:name="android.permission.CAPTURE_MEDIA_OUTPUT"/>
-	<uses-permission android:name="android.permission.CAPTURE_TUNER_AUDIO_INPUT"/>
-	<uses-permission android:name="android.permission.CAPTURE_VOICE_COMMUNICATION_OUTPUT"/>
 	<uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
 	<uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
-	<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 	<uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
 
 	 <queries>
@@ -62,13 +49,10 @@
             <data android:mimeType="*/*" />
         </intent>
     </queries>
-		 
+
     <application
-        android:label="VDO.Ninja"
+        android:label="VDO.Ninja Sample"
         android:icon="@mipmap/ic_launcher">
-		<meta-data
-			android:name="com.dexterous.flutterlocalnotifications.default_notification_icon"
-			android:resource="@mipmap/ic_launcher" />
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
@@ -88,23 +72,6 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-		
-		<service
-			android:name="id.flutter.flutter_background_service.BackgroundService"
-			android:foregroundServiceType="camera|microphone|mediaProjection"
-			tools:replace="android:exported"
-			android:exported="false"/>
-
-		<service
-			android:name="de.julianassmann.flutter_background.IsolateHolderService"
-			android:foregroundServiceType="mediaProjection"
-			android:enabled="true"
-			android:exported="false"/>
-
-		<service
-			android:name="com.cloudwebrtc.vdon_flutter.MediaProjectionService"
-			android:foregroundServiceType="mediaProjection"
-			android:exported="false"/>
 
     </application>
 </manifest>

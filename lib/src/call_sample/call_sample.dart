@@ -1,3 +1,4 @@
+import 'protocol.dart';
 // call_sample.dart
 import 'package:flutter/material.dart';
 import 'dart:core';
@@ -11,7 +12,6 @@ import 'dart:io';
 import 'dart:math'; // Import math for Point
 import 'dart:async';
 import '../../main.dart'; // Import for ConnectionMode enum and startForegroundService
-import 'package:flutter_background_service/flutter_background_service.dart';
 
 class CallSample extends StatefulWidget {
   static String tag = 'call_sample';
@@ -58,10 +58,7 @@ class CallSample extends StatefulWidget {
 class _CallSampleState extends State<CallSample> {
   Signaling? _signaling;
   List<dynamic> _peers = [];
-  var _selfId = "";
   RTCVideoRenderer _localRenderer = RTCVideoRenderer();
-  RTCVideoRenderer _remoteRenderer =
-      RTCVideoRenderer(); // Keep if needed for remote views
   bool _inCalling = false;
   bool muted = false;
   bool torch = false;
@@ -89,7 +86,7 @@ class _CallSampleState extends State<CallSample> {
   @override
   initState() {
     super.initState();
-    initRenderers();
+
     // Apply initial state from widget properties
     preview = widget.preview;
     muted = widget.muted;
@@ -97,16 +94,15 @@ class _CallSampleState extends State<CallSample> {
     // --- Initialize Zoom ---
     _currentZoom = 1.0; // Start at no zoom
     // -----------------------
-    _connect();
+    initRenderers().then((_) { if (mounted) _connect(); });
   }
 
   initRenderers() async {
     await _localRenderer.initialize();
-    await _remoteRenderer.initialize(); // Keep if needed
   }
 
   @override
-  deactivate() {
+  void dispose() {
     _zoomDebounceTimer?.cancel();
     _focusPointTimer?.cancel();
 
@@ -120,27 +116,11 @@ class _CallSampleState extends State<CallSample> {
     } catch (e) {
       print("Error disposing local renderer: $e");
     }
-    try {
-      _remoteRenderer.dispose();
-    } catch (e) {
-      print("Error disposing remote renderer: $e");
-    }
-    
+
     // Clear iOS controller reference
     _iosViewController = null;
     
-    // Temporarily disabled - TODO: Fix foreground service
-    /*
-    if (Platform.isAndroid) {
-      try {
-        print("Stopping foreground service on dispose...");
-        final service = FlutterBackgroundService();
-        service.invoke("stopService");
-      } catch (e) {
-        print('Error stopping foreground service on dispose: $e');
-      }
-    }
-    */
+
 
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.landscapeRight,
@@ -148,6 +128,7 @@ class _CallSampleState extends State<CallSample> {
       DeviceOrientation.portraitUp,
       DeviceOrientation.portraitDown,
     ]);
+    super.dispose();
   }
 
 
@@ -301,7 +282,7 @@ class _CallSampleState extends State<CallSample> {
       try {
         final uri = Uri.parse("https://turnservers.vdo.ninja/?flutter=" +
             DateTime.now().microsecondsSinceEpoch.toString());
-        final response = await http.get(uri);
+        final response = await http.get(uri).timeout(const Duration(seconds: 8));
         print("Fetching TURN servers from vdo.ninja...");
         if (response.statusCode == 200) {
           var fetchedTurnListDynamic = jsonDecode(response.body)['servers'];
@@ -327,7 +308,7 @@ class _CallSampleState extends State<CallSample> {
         widget.TURNSERVER.startsWith("http://")) {
       try {
         final uri = Uri.parse(widget.TURNSERVER);
-        final response = await http.get(uri);
+        final response = await http.get(uri).timeout(const Duration(seconds: 8));
         print("Fetching TURN servers from custom URL: ${widget.TURNSERVER}");
         if (response.statusCode == 200) {
           var fetchedTurnListDynamic = jsonDecode(response.body)['servers'];
@@ -405,28 +386,10 @@ class _CallSampleState extends State<CallSample> {
             server.map((key, value) => MapEntry(key, value.toString())))
         .toList();
 
-    // Handle empty WebSocket address - revert to default
-    String effectiveWSS = widget.WSSADDRESS.trim().isEmpty 
-        ? 'wss://wss.vdo.ninja:443' 
-        : widget.WSSADDRESS;
-    
-    // Modify WebSocket address for TikTok mode
-    if (widget.connectionMode == ConnectionMode.tiktok) {
-      // TikTok mode uses a specialized WebSocket endpoint
-      if (effectiveWSS == 'wss://wss.vdo.ninja:443') {
-        effectiveWSS = 'wss://wss-tiktok.vdo.ninja:443';
-      } else {
-        // For custom servers, append tiktok parameter
-        effectiveWSS = effectiveWSS.contains('?') 
-            ? '${effectiveWSS}&tiktok=1'
-            : '${effectiveWSS}?tiktok=1';
-      }
-      print("TikTok mode: Using WebSocket address: $effectiveWSS");
-    }
-    
-    print("Final WebSocket address: $effectiveWSS");
+    final effectiveWSS = socketAddress(widget.WSSADDRESS, tiktok: widget.connectionMode == ConnectionMode.tiktok).toString();
 
     // Initialize Signaling with the processed TURN list
+    if (!mounted) return;
     _signaling = Signaling(
         widget.streamID,
         widget.deviceID,
@@ -483,7 +446,6 @@ class _CallSampleState extends State<CallSample> {
               _inCalling = false;
             });
             _assignLocalStream(null);
-            _remoteRenderer.srcObject = null;
           }
           break;
         case CallState.CallStateInvite:
@@ -498,7 +460,6 @@ class _CallSampleState extends State<CallSample> {
     _signaling?.onPeersUpdate = ((event) {
       if (mounted) {
         setState(() {
-          _selfId = event['self'];
           _peers = event['peers'];
 
           // Auto-hide view link when someone connects
@@ -518,41 +479,6 @@ class _CallSampleState extends State<CallSample> {
       }
     });
 
-    _signaling?.onAddRemoteStream = ((stream) {
-      print("Remote stream added.");
-      if (mounted) {
-        _remoteRenderer.srcObject = stream;
-        setState(() {});
-      }
-    });
-
-    _signaling?.onRemoveRemoteStream = ((stream) {
-      print("Remote stream removed.");
-      if (mounted) {
-        _remoteRenderer.srcObject = null;
-        setState(() {});
-      }
-    });
-
-    // Temporarily disable foreground service to prevent crashes
-    // TODO: Implement a more robust background service solution
-    /*
-    if (Platform.isAndroid) {
-      try {
-        print("Starting foreground service for WebRTC streaming...");
-        bool serviceStarted = await startForegroundService();
-        if (!serviceStarted) {
-          print('Warning: Failed to start foreground service');
-        } else {
-          print('Foreground service started successfully');
-        }
-      } catch (e) {
-        print('Error starting foreground service: $e');
-        // Continue anyway - the app might work without it
-      }
-    }
-    */
-    
     // Connect
     await _signaling?.connect();
     print("Signaling connect called.");
@@ -564,19 +490,6 @@ class _CallSampleState extends State<CallSample> {
       _signaling?.close(); // Add null check
       _inCalling = false;
       _currentZoom = 1.0;
-      
-      // Temporarily disabled - TODO: Fix foreground service
-      /*
-      if (Platform.isAndroid) {
-        try {
-          print("Stopping foreground service...");
-          final service = FlutterBackgroundService();
-          service.invoke("stopService");
-        } catch (e) {
-          print('Error stopping foreground service: $e');
-        }
-      }
-      */
 
       if (Navigator.canPop(context)) {
         Navigator.of(context).pop();
@@ -600,7 +513,6 @@ class _CallSampleState extends State<CallSample> {
 
   double _lastAppliedZoom = 1.0;
   Timer? _zoomDebounceTimer;
-  DateTime _lastZoomTime = DateTime.now();
 
   void _handleScaleStart(ScaleStartDetails details) {
     _baseScaleFactor = _currentZoom;
@@ -608,7 +520,7 @@ class _CallSampleState extends State<CallSample> {
 
   void _handleScaleUpdate(ScaleUpdateDetails details) {
     if (_signaling?.active != true ||
-        widget.deviceID == 'screen' ||
+
         widget.deviceID == 'microphone') return;
 
     double newZoom = _baseScaleFactor * details.scale;
@@ -649,7 +561,7 @@ class _CallSampleState extends State<CallSample> {
 
   void _handleTapDown(TapDownDetails details) {
     if (_signaling?.active != true ||
-        widget.deviceID == "screen" ||
+
         widget.deviceID == "microphone") return;
 
     final RenderBox? box = context.findRenderObject() as RenderBox?;
@@ -801,33 +713,15 @@ class _CallSampleState extends State<CallSample> {
       context: context,
       builder: (BuildContext context) {
         // Prepare the view link with proper hashing
-            String vdonLink = "https://vdo.ninja/?view=${widget.streamID}";
-    
-			if ((widget.password == "0") || (widget.password == "false") || (widget.password == "off") || (widget.password == "")) {
-			  vdonLink += "&p=0";
-			} else if (widget.password != "someEncryptionKey123" && widget.password.isNotEmpty) {
-			  // Add password hash when a custom password is provided
-			  if (_signaling?.hashcode?.isNotEmpty == true) {
-				vdonLink += _signaling!.hashcode;
-			  }
-			}
-			
-			if (widget.roomID.isNotEmpty) {
-			  vdonLink += "&room=${widget.roomID}";
-			  
-			}
-			
-			if (widget.WSSADDRESS != 'wss://wss.vdo.ninja:443') {
-			  vdonLink += "&wss=" + Uri.encodeComponent(widget.WSSADDRESS.replaceAll("wss://", ""));
-			}
+            final String vdonLink = _viewerLink;
 
         return AlertDialog(
           title: Text("Info & Tips"),
           content: SingleChildScrollView(
             child: Text(
-              "• View Link: $vdonLink\n\n"
-			  "• Share the link above to allow viewing.\n\n" +
-			  "• Quality Tips:\n" +
+              "Ã¢â‚¬Â¢ View Link: $vdonLink\n\n"
+			  "Ã¢â‚¬Â¢ Share the link above to allow viewing.\n\n" +
+			  "Ã¢â‚¬Â¢ Quality Tips:\n" +
 			  "  - Add '&bitrate=6000' or '&codec=vp9' (or h264/av1) to the view link for potential quality changes.\n" +
 			  "  - Ensure a stable network connection.\n" +
 			  "  - Check https://docs.vdo.ninja for more parameters.",
@@ -856,6 +750,9 @@ class _CallSampleState extends State<CallSample> {
     );
   }
 
+  String get _viewerLink => viewerLink(widget.streamID, widget.roomID,
+      widget.password, widget.customSalt, widget.WSSADDRESS, tiktok: widget.connectionMode == ConnectionMode.tiktok).toString();
+
   @override
   Widget build(BuildContext context) {
     var buttonWidth = 51.0;
@@ -866,25 +763,7 @@ class _CallSampleState extends State<CallSample> {
       buttonPadding = 15.0;
     }
 
-    String vdonLink = "https://vdo.ninja/?view=${widget.streamID}";
-    
-	if ((widget.password == "0") || (widget.password == "false") || (widget.password == "off") || (widget.password == "")) {
-	  vdonLink += "&p=0";
-	} else if (widget.password != "someEncryptionKey123" && widget.password.isNotEmpty) {
-	  // Add password hash when a custom password is provided
-	  if (_signaling?.hashcode?.isNotEmpty == true) {
-		vdonLink += _signaling!.hashcode;
-	  }
-	}
-	
-	if (widget.roomID.isNotEmpty) {
-	  vdonLink += "&room=${widget.roomID}";
-	  
-	}
-	
-	if (widget.WSSADDRESS != 'wss://wss.vdo.ninja:443') {
-	  vdonLink += "&wss=" + Uri.encodeComponent(widget.WSSADDRESS.replaceAll("wss://", ""));
-	}
+    final vdonLink = _viewerLink;
 
     List<Widget> buttons = [];
 
@@ -904,20 +783,17 @@ class _CallSampleState extends State<CallSample> {
 
     if (widget.deviceID != 'microphone') {
       // Show video controls unless mic-only
-      if (widget.deviceID != 'screen') {
-        // Screen share doesn't have preview toggle
-        buttons.add(RawMaterialButton(
-          constraints: BoxConstraints(minWidth: buttonWidth),
-          visualDensity: VisualDensity.comfortable,
-          onPressed: _togglePreview,
-          fillColor: preview ? Colors.green : Colors.red,
-          child: Icon(preview ? Icons.visibility : Icons.visibility_off,
-              color: Colors.white), // Changed icons
-          shape: CircleBorder(),
-          elevation: 2,
-          padding: EdgeInsets.all(buttonPadding),
-        ));
-      }
+      buttons.add(RawMaterialButton(
+        constraints: BoxConstraints(minWidth: buttonWidth),
+        visualDensity: VisualDensity.comfortable,
+        onPressed: _togglePreview,
+        fillColor: preview ? Colors.green : Colors.red,
+        child: Icon(preview ? Icons.visibility : Icons.visibility_off,
+            color: Colors.white), // Changed icons
+        shape: CircleBorder(),
+        elevation: 2,
+        padding: EdgeInsets.all(buttonPadding),
+      ));
 
       buttons.add(RawMaterialButton(
         constraints: BoxConstraints(minWidth: buttonWidth),
@@ -931,46 +807,43 @@ class _CallSampleState extends State<CallSample> {
         padding: EdgeInsets.all(buttonPadding),
       ));
 
-      if (widget.deviceID != 'screen') {
-        // Screen share doesn't have camera switch/mirror/flash
-        buttons.add(RawMaterialButton(
-          constraints: BoxConstraints(minWidth: buttonWidth),
-          visualDensity: VisualDensity.comfortable,
-          onPressed: _switchCamera,
-          fillColor: Colors.blue, // Use a different color for non-state buttons
-          child: Icon(Icons.cameraswitch, color: Colors.white),
-          shape: CircleBorder(),
-          elevation: 2,
-          padding: EdgeInsets.all(buttonPadding),
-        ));
+      buttons.add(RawMaterialButton(
+        constraints: BoxConstraints(minWidth: buttonWidth),
+        visualDensity: VisualDensity.comfortable,
+        onPressed: _switchCamera,
+        fillColor: Colors.blue, // Use a different color for non-state buttons
+        child: Icon(Icons.cameraswitch, color: Colors.white),
+        shape: CircleBorder(),
+        elevation: 2,
+        padding: EdgeInsets.all(buttonPadding),
+      ));
 
-        buttons.add(RawMaterialButton(
-          constraints: BoxConstraints(minWidth: buttonWidth),
-          visualDensity: VisualDensity.comfortable,
-          onPressed: _toggleMirror,
-          fillColor: Colors.blue,
-          // Use AutoAwesomeMotion for mirror icon or keep compare_arrows
-          child: Icon(
-              mirrored ? Icons.flip_camera_ios : Icons.flip_camera_ios_outlined,
-              color: Colors.white), // Example icons
-          shape: CircleBorder(),
-          elevation: 2,
-          padding: EdgeInsets.all(buttonPadding),
-        ));
+      buttons.add(RawMaterialButton(
+        constraints: BoxConstraints(minWidth: buttonWidth),
+        visualDensity: VisualDensity.comfortable,
+        onPressed: _toggleMirror,
+        fillColor: Colors.blue,
+        // Use AutoAwesomeMotion for mirror icon or keep compare_arrows
+        child: Icon(
+            mirrored ? Icons.flip_camera_ios : Icons.flip_camera_ios_outlined,
+            color: Colors.white), // Example icons
+        shape: CircleBorder(),
+        elevation: 2,
+        padding: EdgeInsets.all(buttonPadding),
+      ));
 
-        buttons.add(RawMaterialButton(
-          constraints: BoxConstraints(minWidth: buttonWidth),
-          visualDensity: VisualDensity.comfortable,
-          onPressed: _toggleFlashlight,
-          fillColor:
-              torch ? Colors.yellow : Colors.blueGrey, // More indicative colors
-          child: Icon(!torch ? Icons.flashlight_off : Icons.flashlight_on,
-              color: torch ? Colors.black : Colors.white),
-          shape: CircleBorder(),
-          elevation: 2,
-          padding: EdgeInsets.all(buttonPadding),
-        ));
-      }
+      buttons.add(RawMaterialButton(
+        constraints: BoxConstraints(minWidth: buttonWidth),
+        visualDensity: VisualDensity.comfortable,
+        onPressed: _toggleFlashlight,
+        fillColor:
+            torch ? Colors.yellow : Colors.blueGrey, // More indicative colors
+        child: Icon(!torch ? Icons.flashlight_off : Icons.flashlight_on,
+            color: torch ? Colors.black : Colors.white),
+        shape: CircleBorder(),
+        elevation: 2,
+        padding: EdgeInsets.all(buttonPadding),
+      ));
     }
 
     buttons.add(RawMaterialButton(
@@ -1130,26 +1003,6 @@ class _CallSampleState extends State<CallSample> {
                             ),
                           ),
                         ],
-                      ),
-                    ),
-                  ),
-
-                // --- Screen Share Specific UI ---
-                if (widget.deviceID == 'screen')
-                  Container(
-                    color: Colors.black
-                        .withOpacity(0.3), // Dim the background slightly
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(30.0),
-                        child: Text(
-                          "Screen Sharing Active\nEnsure permissions are granted.",
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold),
-                        ),
                       ),
                     ),
                   ),

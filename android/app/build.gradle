@@ -39,7 +39,7 @@ android {
     compileSdkVersion 36
 
     defaultConfig {
-        applicationId "flutter.vdo.ninja"
+        applicationId "flutter.vdo.ninja.sample"
         minSdkVersion 21
         targetSdkVersion 36
         versionCode flutterVersionCode.toInteger()

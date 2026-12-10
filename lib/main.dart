@@ -1,7 +1,5 @@
 // main.dart
 import 'dart:core';
-import 'package:flutter/foundation.dart'
-show debugDefaultTargetPlatformOverride;
 import 'package:vdo_ninja/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,215 +11,14 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:device_info_plus/device_info_plus.dart';
-import 'dart:io' show Platform;
 import 'package:flutter/services.dart';
 import 'dart:async'; 
 import 'dart:ui' as ui;
-import 'package:flutter_background_service/flutter_background_service.dart';
-import 'package:flutter_background_service_android/flutter_background_service_android.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-
-final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =  FlutterLocalNotificationsPlugin();
-	
-Future<bool> isIosVersionSupported() async {
-  DeviceInfoPlugin deviceInfo = DeviceInfoPlugin();
-  IosDeviceInfo iosInfo = await deviceInfo.iosInfo;
-  String systemVersion = iosInfo.systemVersion ?? '0';
-
-  // Compare the current iOS version with the minimum required version (16.4)
-  if (double.tryParse(systemVersion) != null && double.parse(systemVersion) < 16.4) {
-    return false;
-  }
-
-  return true;
-}
-
-Future<void> initializeNotifications() async {
-  const AndroidInitializationSettings initializationSettingsAndroid =
-      AndroidInitializationSettings('@mipmap/ic_launcher');
-      
-  const DarwinInitializationSettings initializationSettingsIOS = DarwinInitializationSettings(
-    requestAlertPermission: false,
-    requestBadgePermission: false,
-    requestSoundPermission: false,
-  );
-  
-  const InitializationSettings initializationSettings = InitializationSettings(
-    android: initializationSettingsAndroid,
-    iOS: initializationSettingsIOS,
-  );
-  
-  await flutterLocalNotificationsPlugin.initialize(
-    initializationSettings,
-  );
-}
-
-Future<void> requestBatteryOptimizationExemption() async {
-  if (Platform.isAndroid) {
-    final status = await Permission.ignoreBatteryOptimizations.status;
-    
-    if (!status.isGranted) {
-      try {
-        await Permission.ignoreBatteryOptimizations.request();
-      } catch (e) {
-        print("Error requesting battery optimization exemption: $e");
-      }
-    }
-  }
-}
 
 void main() {
-  runZonedGuarded(() async {
-    WidgetsFlutterBinding.ensureInitialized();
-    
-    // Initialize notifications first
-    await initializeNotifications();
-
-    // Configure foreground service for Android 14+ MediaProjection requirement
-    if (Platform.isAndroid) {
-      await configureBackgroundService();
-    }
-
-    if (WebRTC.platformIsDesktop) {
-      debugDefaultTargetPlatformOverride = TargetPlatform.fuchsia;
-    } 
-    
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: Colors.black,
-      systemNavigationBarIconBrightness: Brightness.light,
-    ));
-
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-
-    runApp(MyApp());
-  }, (error, stackTrace) {
-    print('Caught error: $error');
-    print(stackTrace);
-  });
-}
-
-const notificationChannelId = 'vdo_ninja_foreground';
-const notificationId = 888;
-
-Future<void> configureBackgroundService() async {
-  final service = FlutterBackgroundService();
-  
-  if (Platform.isAndroid) {
-    // Create the Android notification channel with lower importance
-    const AndroidNotificationChannel channel = AndroidNotificationChannel(
-      notificationChannelId, // id
-      'VDO.Ninja Service', // name
-      description: 'Enables background audio/video streaming', // description
-      importance: Importance.low, // Lower importance to be less intrusive
-      enableVibration: false, // Disable vibration
-      showBadge: false, // Don't show badge on app icon
-    );
-
-    // Create the notification channel
-    await flutterLocalNotificationsPlugin
-        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-        ?.createNotificationChannel(channel);
-  }
-  
-  // Configure the service only once at startup
-  await service.configure(
-    androidConfiguration: AndroidConfiguration(
-      onStart: onStartBackground,
-      autoStart: false,  // Don't auto-start
-      isForegroundMode: true,
-      notificationChannelId: notificationChannelId,
-      initialNotificationTitle: 'VDO.Ninja running in background',
-      initialNotificationContent: 'Tap to return to app',
-      foregroundServiceNotificationId: notificationId,
-      foregroundServiceTypes: [
-        AndroidForegroundType.camera,
-        AndroidForegroundType.microphone,
-        AndroidForegroundType.mediaProjection,
-      ],
-    ),
-    iosConfiguration: IosConfiguration(
-      autoStart: true,
-      onForeground: onStartBackground,
-      onBackground: onIosBackground,
-    ),
-  );
-}
-
-Future<bool> startForegroundService() async {
-  final service = FlutterBackgroundService();
-  // Just start the already configured service
-  return await service.startService();
-}
-
-@pragma('vm:entry-point')
-Future<bool> onIosBackground(ServiceInstance service) async {
-  return true;
-}
-
-@pragma('vm:entry-point')
-Future<void> onStartBackground(ServiceInstance service) async {
-  // Initialize Flutter widgets binding for isolate
   WidgetsFlutterBinding.ensureInitialized();
-  
-  // Initialize notifications in the isolate
-  await initializeNotifications();
-  
-  // For Android 12+ we need to immediately show a notification
-  if (service is AndroidServiceInstance) {
-    // Set as foreground service first
-    service.setAsForegroundService();
-    
-    // Show notification immediately  
-    const AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
-      notificationChannelId,
-      'VDO.Ninja Service',
-      channelDescription: 'Enables background audio/video streaming',
-      importance: Importance.low,
-      priority: Priority.low,
-      ongoing: true,
-      showWhen: false,
-      enableVibration: false,
-    );
-    
-    const NotificationDetails notificationDetails = NotificationDetails(
-      android: androidDetails,
-    );
-    
-    // Show notification directly through flutter_local_notifications
-    await flutterLocalNotificationsPlugin.show(
-      notificationId,
-      'VDO.Ninja is running in background',
-      'Tap to return to the app',
-      notificationDetails,
-    );
-    
-    // Also set through the service
-    service.setForegroundNotificationInfo(
-      title: 'VDO.Ninja is running in background',
-      content: 'Tap to return to the app',
-    );
-    
-    service.on('stopService').listen((event) {
-      service.stopSelf();
-    });
-  }
-
-  // Reduce update frequency to save battery
-  Timer.periodic(const Duration(minutes: 15), (timer) async {
-    if (service is AndroidServiceInstance) {
-      try {
-        await service.setForegroundNotificationInfo(
-          title: 'VDO.Ninja is active',
-          content: 'Tap to return to the app',
-        );
-      } catch (e) {
-        print('Error updating notification: $e');
-      }
-    }
-  });
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  runApp(MyApp());
 }
 
 class MyApp extends StatefulWidget {
@@ -237,7 +34,6 @@ bool advanced = false;
 bool landscape = false;
 bool useCustomBitrate = false;
 int customBitrate = 0;
-bool enableSystemAudio = false; // System audio capture for screen sharing
 String WSSADDRESS = 'wss://wss.vdo.ninja:443';
 String TURNSERVER = 'un;pw;turn:turn.x.co:3478';
 String customSalt = 'vdo.ninja';
@@ -257,7 +53,7 @@ enum DialogDemoAction {
 class _MyAppState extends State<MyApp> {
   List<RouteItem> items = [];
   late SharedPreferences _prefs;
-  var _deviceID = "screen";
+  var _deviceID = "environment";
   List<Color> colors = const [
     Color(0xFFA53E97),
     Color(0xFF645098),
@@ -291,7 +87,7 @@ class _MyAppState extends State<MyApp> {
   _buildRow(context, item, index) {
     return Card(
       margin: EdgeInsets.only(top: 20, left: 20, right: 20),
-      color: colors[index],
+      color: colors[index % colors.length],
       child: Padding(
         padding: const EdgeInsets.all(8.0),
           child: ListTile(
@@ -475,15 +271,6 @@ class _MyAppState extends State<MyApp> {
   }
 
   void _initData() async {
-    if (WebRTC.platformIsAndroid) {
-      // Request battery optimization exemption for better performance
-      await requestBatteryOptimizationExemption();
-      
-      // Don't start the foreground service automatically
-      // Only start it when the user starts streaming
-      // This avoids the ForegroundServiceDidNotStartInTimeException
-    }
-    
     _prefs = await SharedPreferences.getInstance();
     //await _prefs.clear();
     
@@ -511,7 +298,6 @@ class _MyAppState extends State<MyApp> {
     try {
       useCustomBitrate = _prefs.getBool('useCustomBitrate') ?? false;
       customBitrate = _prefs.getInt('customBitrate') ?? 0;
-      enableSystemAudio = _prefs.getBool('enableSystemAudio') ?? false;
     } catch (e) {}
     
     try {
@@ -602,7 +388,6 @@ class _MyAppState extends State<MyApp> {
               _prefs.setString('customSalt', customSalt);
               _prefs.setBool('useCustomBitrate', useCustomBitrate);
               _prefs.setInt('customBitrate', customBitrate);
-              _prefs.setBool('enableSystemAudio', enableSystemAudio);
               _prefs.setString('connectionMode', connectionMode.toString());
               _prefs.setString('audioDeviceId', _selectedMicrophoneId);
             });
@@ -639,70 +424,12 @@ class _MyAppState extends State<MyApp> {
   _initItems() async {
     items = <RouteItem>[];
     
-    // Existing code for iOS version check...
-    if (Platform.isIOS) {
-      bool versionSupported = await isIosVersionSupported();
-      if (!versionSupported) {
-        items.add(RouteItem(
-          title: 'Update iOS to Screenshare',
-          subtitle: 'Screensharing requires iOS 16.4 or newer',
-          icon: Icons.screen_share,
-          push: (BuildContext context) {
-            _deviceID = "screen";
-            _showAddressDialog(context);
-          }));
-      } else {
-        items.add(RouteItem(
-          title: 'SCREEN',
-          subtitle: 'Share your device\'s screen',
-          icon: Icons.screen_share,
-          push: (BuildContext context) {
-            _deviceID = "screen";
-            _showAddressDialog(context);
-          }));
-      }
-    } else {
-      items.add(RouteItem(
-        title: 'SCREEN',
-        subtitle: 'Share your device\'s screen',
-        icon: Icons.screen_share,
-        push: (BuildContext context) {
-          _deviceID = "screen";
-          _showAddressDialog(context);
-        }));
-    }
-    
-    // Rest of the camera/device detection code...
+    _microphones.clear();
     var devices = await navigator.mediaDevices.enumerateDevices();
     
     for (var item in devices) {
       if (item.kind == "audioinput"){
-        // Check if this might be a USB audio device
-        String label = item.label;
-        bool isUSBDevice = label.toLowerCase().contains('usb') ||
-            label.toLowerCase().contains('audio interface') ||
-            label.toLowerCase().contains('scarlett') ||
-            label.toLowerCase().contains('focusrite') ||
-            label.toLowerCase().contains('zoom') ||
-            label.toLowerCase().contains('presonus') ||
-            label.toLowerCase().contains('behringer') ||
-            label.toLowerCase().contains('motu') ||
-            label.toLowerCase().contains('rme') ||
-            label.toLowerCase().contains('steinberg');
-        
-        // Add USB device indicator to label
-        if (isUSBDevice) {
-          label = "🎤 $label (Professional USB)";
-        }
-        
-        MediaDeviceInfo deviceInfo = MediaDeviceInfo(deviceId: item.deviceId, label: label);
-        
-        // Insert USB devices at the beginning (after default) for easy access
-        if (isUSBDevice) {
-          _microphones.insert(1, deviceInfo); // After "Default Microphone"
-        } else {
-          _microphones.add(deviceInfo);
-        }
+        _microphones.add(item);
         continue;        
       } 
       if (item.kind != "videoinput") {
@@ -748,7 +475,7 @@ class _MyAppState extends State<MyApp> {
       
     // Enhanced web version menu item 
     items.add(RouteItem(
-      title: 'WEB VERSION ★',
+      title: 'WEB VERSION â˜…',
       subtitle: 'Full features and better quality/performance',
       icon: Icons.star,
       push: (BuildContext context) {
@@ -838,7 +565,7 @@ class _MyAppState extends State<MyApp> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('• ', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          const Text('â€¢ ', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           Expanded(
             child: Text(text, style: const TextStyle(color: Colors.white)),
           )

@@ -10,8 +10,8 @@
 .buildlog/
 .history
 .svn/
-./android/app/.cxx/
-./ios/build/
+/android/app/.cxx/
+/ios/build/
 # IntelliJ related
 *.iml
 *.ipr
@@ -77,3 +77,11 @@
 .flutter-plugins-dependencies
 
 ios/Flutter/flutter_export_environment.sh
+
+/android/app/debug/
+/android/app/profile/
+/android/app/release/
+/symbols/
+/node_modules/
+/.claude/settings.local.json
+.!*!.DS_Store
