@@ -43,7 +43,7 @@ def main():
     with zipfile.ZipFile(sources, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.write(project / "LICENSE", "LICENSE")
         for name in (
-            "README.md", "START-HERE.txt", "CMakeLists.txt", "camera.def",
+            "README.md", "RELEASING.md", "START-HERE.txt", "CMakeLists.txt", "camera.def",
             "frames.cpp", "placeholder.cpp", "usb-link.cpp", "virtualcam-guid.h",
             "companion.py", "receiver.py", "register-camera.ps1", "setup.iss",
             "build-installer.ps1", "build-ffmpeg.sh", "package-release.py",

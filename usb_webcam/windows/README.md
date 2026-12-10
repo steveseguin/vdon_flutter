@@ -21,15 +21,6 @@ For recording, open **Webcam settings > Advanced video**. Choose a resolution an
 
 Select **VDO.Ninja Camera** in a 64-bit DirectShow app. If Windows cannot see an unlocked phone after USB debugging is enabled, use **USB setup** in the companion to find the phone maker's Windows USB driver. To remove the companion and camera, close apps using them and uninstall **VDO.Ninja Webcam** in Windows Settings.
 
-## Build the Windows installer
+## For maintainers
 
-Use 64-bit Windows, Visual Studio C++ build tools, the Windows SDK, CMake 3.28 or later, Python 3.13 with Tk 8.6 and PyInstaller 6.16, and Inno Setup 6. The Windows source ZIP includes the matching OBS camera code under `obs`. Use Android SDK Platform Tools and a static FFmpeg with RTMP, FLV and H.264 decoding. The FFmpeg source archive is on the release page. Run `build-ffmpeg.sh` from the extracted FFmpeg source directory on Linux with a MinGW-w64 cross compiler and NASM. On Windows, place the resulting `ffmpeg.exe`, its LGPL license as `LICENSE.txt`, and its revision in `BUILDINFO.txt` in the same folder.
-
-```powershell
-$build = "$env:LOCALAPPDATA\vdon-webcam-build"
-.\usb_webcam\windows\build-installer.ps1 -Output $build -ObsSource C:\src\obs-studio -PlatformTools "$env:LOCALAPPDATA\Android\Sdk\platform-tools" -FfmpegDirectory C:\src\ffmpeg
-```
-
-Pass `-Python` or `-Inno` to select the Python or ISCC executable. For a signed build, pass `-SigningScript C:\path\sign.ps1`. The script receives one file path, signs it in place with a timestamp and exits with a nonzero status on failure. The build signs the companion, camera DLL and frame writer before packaging. Inno signs the installer and uninstaller. Run `package-release.py` with `--installer`, `--obs`, `--ffmpeg-source` and `--output` to create the ZIP, source downloads and checksums.
-
-The camera uses the DirectShow filter, frame queue and scaler from [OBS Studio](https://github.com/obsproject/obs-studio) with a separate VDO.Ninja device ID and frame queue. The build uses the [OBS source layout at df43ae2](https://github.com/steveseguin/obs-studio/tree/df43ae24daf2a301335f2570bddab202b6b8db0c).
+[Build, sign, verify and publish the Windows installer](RELEASING.md).
