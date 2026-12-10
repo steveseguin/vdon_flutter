@@ -18,4 +18,4 @@ was already open, restart it to refresh its camera list. This version
 supports 64-bit DirectShow apps, including OBS and Chrome.
 
 Downloads, source and checksums:
-https://github.com/steveseguin/vdon_flutter/releases/tag/usb-webcam-v0.1.0-beta.1
+https://github.com/steveseguin/vdon_flutter/blob/main/usb_webcam/windows/README.md

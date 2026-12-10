@@ -5,6 +5,10 @@ AppId={{79B15037-FBC3-486E-A32C-084310895672}
 AppName={#Name}
 AppVersion=0.1.0
 AppPublisher=VDO.Ninja
+#ifdef SignRelease
+SignTool=webcam
+SignedUninstaller=yes
+#endif
 DefaultDirName={localappdata}\Programs\VDO.Ninja Webcam
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible

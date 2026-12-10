@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory)] [string]$PlatformTools,
     [Parameter(Mandatory)] [string]$FfmpegDirectory,
     [string]$Python = 'python',
-    [string]$Inno = 'iscc'
+    [string]$Inno = 'iscc',
+    [string]$SigningScript
 )
 $ErrorActionPreference = 'Stop'
 $Output = [IO.Path]::GetFullPath($Output)
@@ -43,6 +44,22 @@ Copy-Item -LiteralPath (Join-Path $pythonHome 'tcl/tk8.6/license.terms') -Destin
 Copy-Item -LiteralPath $freezerLicense -Destination (Join-Path $notices 'pyinstaller.txt')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../../LICENSE') -Destination (Join-Path $notices 'vdo-ninja.txt')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'START-HERE.txt') -Destination $payload
+$innoOptions = @()
+if ($SigningScript) {
+    $signer = (Get-Item -LiteralPath $SigningScript).FullName
+    if ([IO.Path]::GetExtension($signer) -ne '.ps1') { throw 'SigningScript must be a PowerShell script.' }
+    foreach ($name in @('VDO.Ninja Webcam.exe','vdo-ninja-camera.dll','vdo-ninja-frames.exe')) {
+        $path = Join-Path $payload $name
+        & powershell.exe -NoProfile -NonInteractive -File $signer $path
+        if ($LASTEXITCODE) { throw "Signing failed for $name" }
+        $signature = Get-AuthenticodeSignature -LiteralPath $path
+        if (-not $signature.SignerCertificate -or -not $signature.TimeStamperCertificate) {
+            throw "Missing time-stamped signature on $name"
+        }
+    }
+    # Inno signs the installer and uninstaller with the same external signer.
+    $innoOptions = @('/DSignRelease', ('/Swebcam=powershell.exe -NoProfile -NonInteractive -File $q{0}$q $f' -f $signer.Replace('$','$$')))
+}
 # Camera clients and an existing ADB server can keep DLLs loaded across an
 # upgrade. Give each distinct payload its own directory and reuse identical files.
 $manifest = foreach ($file in Get-ChildItem -LiteralPath $payload -File -Recurse | Sort-Object FullName) {
@@ -53,5 +70,5 @@ try {
     $digest = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes(($manifest -join "`n")))
     $payloadId = [BitConverter]::ToString($digest).Replace('-', '').Substring(0, 20)
 } finally { $sha.Dispose() }
-& $Inno "/DPayload=$payload" "/DPayloadId=$payloadId" "/DOutputPath=$Output" (Join-Path $PSScriptRoot 'setup.iss')
+& $Inno @innoOptions "/DPayload=$payload" "/DPayloadId=$payloadId" "/DOutputPath=$Output" (Join-Path $PSScriptRoot 'setup.iss')
 if ($LASTEXITCODE) { throw 'Installer build failed' }
